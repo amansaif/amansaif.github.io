@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="AksharArt is a free online ASCII art maker. Turn your photo or video into special characters right in your browser.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AksharArt</title>
+<meta name="claude:search" content="AksharArt is a picture and video to ASCII art converter. Upload or drop a file and see it drawn with special characters. You can change detail, character set and dark background, then copy the text.">
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark;--line:#333;--accent:#ffb000}
+*{box-sizing:border-box}
+body{margin:0;background:#000;color:#fff;font-family:"Courier Prime",Courier,monospace}
+main{max-width:1200px;margin:auto;padding:24px 16px}
+header{border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:20px}
+h1{margin:0;font:800 clamp(2.4rem,9vw,4.5rem)/1 Syne,sans-serif;color:var(--accent);letter-spacing:-.02em}
+header p{margin:6px 0 0;color:#bbb}
+.app{display:grid;grid-template-columns:270px minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr)}}
+#drop{display:block;border:2px dashed var(--accent);border-radius:12px;padding:26px 14px;text-align:center;cursor:pointer;overflow-wrap:anywhere}
+#drop.over,#drop:hover,#drop:focus-within{background:#1c1400}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+.row{display:flex;flex-direction:column;gap:14px;margin-top:18px}
+input[type=range],input[type=checkbox]{accent-color:var(--accent)}
+input[type=range]{width:100%}
+select,input[type=text],button{font:inherit;color:#fff;background:#000;border:1px solid var(--line);border-radius:8px;padding:9px 12px;width:100%}
+button{cursor:pointer}
+button:hover,button:focus-visible{border-color:var(--accent)}
+#save{background:var(--accent);color:#000;font-weight:700}
+[hidden]{display:none!important}
+button:disabled{opacity:.4}
+#note{color:var(--accent);margin-bottom:8px}
+#paper{background:#fff;padding:10px;border:1px solid var(--line);border-radius:12px;overflow:auto}
+#paper.dark{background:#000}
+#out{display:block;width:100%}
+#paper.full{position:fixed;inset:0;z-index:20;border:0;border-radius:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);cursor:pointer;overflow:hidden}
+#paper.full #out{width:100%;height:100%;object-fit:cover;animation:open 1.2s ease-out}
+#paper.full #out.photo{object-fit:contain}
+#paper.full::after{content:"";position:fixed;inset:0;pointer-events:none;padding:6px;background:conic-gradient(from var(--turn),#ffb000,#ff3d81,#7a5cff,#00e0ff,#ffb000);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spin 4s linear infinite}
+@property --turn{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes spin{to{--turn:360deg}}
+@keyframes open{from{clip-path:inset(50% 0);filter:brightness(3);transform:scale(1.15)}to{clip-path:inset(0);filter:none;transform:none}}
+@media(prefers-reduced-motion:reduce){#paper.full #out,#paper.full::after{animation:none}}
+@media(max-width:760px){
+  main{padding:16px 12px}
+  .app{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+  .app>section:first-child{display:contents}
+  #drop{order:1;padding:18px 12px}
+  .app>section:last-child{order:2;min-width:0}
+  .row{order:3;margin-top:0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .row>label:has(input[type=range]),.row>label:has(select),#custom{grid-column:1/-1}
+  button,select,input[type=text]{min-height:46px}
+}
+/* look: a glowing screen beside a quiet control panel */
+body{background:radial-gradient(900px 500px at 75% -10%,#2a1a4a 0,transparent 70%),radial-gradient(700px 500px at -10% 30%,#3a2200 0,transparent 70%),#07060a;min-height:100vh}
+header{border:0;text-align:center;padding:12px 0}
+h1{background:linear-gradient(90deg,#ffb000,#ff3d81,#7a5cff,#00e0ff);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:4px}
+header p{color:#cfc8dc}
+.glyphs{color:#6d6486;white-space:nowrap;overflow:hidden;letter-spacing:6px;margin-top:10px}
+.app>section:first-child{background:#ffffff0d;border:1px solid #ffffff1f;border-radius:18px;padding:16px}
+#drop{border-color:#ffffff55;background:#00000055}
+#drop:hover,#drop.over{border-color:var(--accent)}
+select,input[type=text],button{background:#ffffff0f;border-color:#ffffff26;border-radius:10px;transition:border-color .2s,background .2s}
+select option{background:#14101f}
+#save{background:linear-gradient(90deg,#ffb000,#ff3d81);border:0;color:#0b0610}
+#full{font-weight:700}
+#paper:not(.full){border:2px solid transparent;border-radius:18px;background:linear-gradient(#000,#000) padding-box,linear-gradient(135deg,#ffb000,#ff3d81,#7a5cff,#00e0ff) border-box;box-shadow:0 0 50px #7a5cff40}
+#paper:not(.full):not(.dark){background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,#ffb000,#ff3d81,#7a5cff,#00e0ff) border-box}
+@media(max-width:760px){.app>section:first-child{padding:0;border:0;background:none}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>AksharArt</h1><p>Turn your photo or video into characters. Your file never leaves your browser.</p><div class="glyphs" aria-hidden="true">@&amp;$#?!*+=;:,.@&amp;$#?!*+=;:,.</div></header>
+<div class="app">
+<section><label id="drop"><input id="file" type="file"><span id="msg">Choose a picture or video, or drop it here</span></label>
+<div class="row">
+  <label>Detail <input id="cols" type="range" min="40" max="220" value="110"></label>
+  <label>Style <select id="set">
+    <option value="@%#*+=-:. ">Classic</option>
+    <option value="@&$#?!*+;:,. ">Special symbols</option>
+    <option value="█▓▒░ ">Blocks</option>
+    <option value="custom">My own</option>
+  </select></label>
+  <input id="custom" type="text" value="#*. " aria-label="Your characters, darkest first" title="Darkest character first" hidden>
+  <label><input id="dark" type="checkbox" checked> Dark background</label>
+  <label><input id="color" type="checkbox"> Original colors</label>
+  <button id="play" hidden>Pause</button>
+  <button id="sound" hidden>Sound on</button>
+  <button id="save">Download photo</button>
+  <button id="copy">Copy text</button>
+</div>
+</section>
+<section><div id="note" role="status"></div>
+<button id="full" style="margin-bottom:8px">Full screen</button>
+<div id="paper" title=""><canvas id="out" role="img" aria-label="Character art"></canvas></div>
+
+</section>
+</div>
+<footer style="text-align:center;color:#cfc8dc;border-top:1px solid #ffffff1f;margin-top:28px;padding-top:16px">Created by <strong style="color:#ffb000">Aman saifi</strong></footer>
+</main>
+<script>
+addEventListener('error',e=>{const n=document.getElementById('note');if(n&&e.message)n.textContent='Error: '+e.message+' (line '+e.lineno+')'});
+const $=id=>document.getElementById(id);
+const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+let img;
+
+// Sample picture (a shaded ball) shown before any upload
+const demo=document.createElement('canvas');demo.width=demo.height=300;
+const d=demo.getContext('2d');d.fillStyle='#000';d.fillRect(0,0,300,300);
+const g=d.createRadialGradient(110,100,10,150,150,130);g.addColorStop(0,'#eee');g.addColorStop(1,'#111');
+d.fillStyle=g;d.beginPath();d.arc(150,150,125,0,7);d.fill();
+img=demo;
+
+let text='',video=null,url;
+function render(){
+  let chars=[...($('set').value==='custom'?$('custom').value:$('set').value)];
+  if(chars.length<2)chars=['#',' '];
+  const dark=$('dark').checked,color=$('color').checked;
+  if(dark)chars.reverse();
+  const sw=img.videoWidth||img.width,sh=img.videoHeight||img.height;
+  if(!sw)return;
+  const w=+$('cols').value,h=Math.max(1,Math.round(sh/sw*w*0.6));
+  canvas.width=w;canvas.height=h;
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
+  ctx.drawImage(img,0,0,w,h);
+  const shot=ctx.getImageData(0,0,w,h),p=shot.data,gray=[];
+  if(!video){ // brighten photos (gamma lifts mid-tones without washing out highlights)
+    for(let i=0;i<p.length;i++)if(i%4!==3)p[i]=255*Math.pow(p[i]/255,0.7);
+    ctx.putImageData(shot,0,0);
+  }
+  for(let i=0;i<p.length;i+=4)gray.push(0.299*p[i]+0.587*p[i+1]+0.114*p[i+2]);
+  let lo=0,hi=255;
+  if(!video){lo=255;hi=0;for(const v of gray){if(v<lo)lo=v;if(v>hi)hi=v}if(hi===lo){lo=0;hi=255}}
+
+  const out=$('out'),o=out.getContext('2d');
+  const scale=devicePixelRatio||1,cw=Math.min((video?1280:1920)/w,Math.max(8,($('paper').clientWidth-20)*scale/w)),ch=cw/0.6;
+  const W=2*Math.round(cw*w/2),H=2*Math.round(ch*h/2);
+  if(out.width!==W||out.height!==H){out.width=W;out.height=H}
+  o.fillStyle=dark?'#000':'#fff';o.fillRect(0,0,out.width,out.height);
+  o.font=ch+'px "Courier Prime",Courier,monospace';o.textBaseline='top';
+  text='';
+  for(let y=0;y<h;y++){
+    let line='';
+    for(let x=0;x<w;x++){
+      const n=y*w+x,c=chars[Math.round((gray[n]-lo)/(hi-lo)*(chars.length-1))];
+      line+=c;
+          }
+    o.fillStyle=dark?'#fff':color?'#000':'#111';o.fillText(line,0,y*ch,out.width);
+    text+=line+'\n';
+  }
+  if(color){
+    o.imageSmoothingEnabled=false;
+    o.globalCompositeOperation=dark?'multiply':'screen';
+    o.drawImage(canvas,0,0,out.width,out.height);
+    o.globalCompositeOperation='source-over';
+  }
+  $('paper').classList.toggle('dark',dark);
+  out.classList.toggle('photo',!video);
+}
+
+function loop(v){
+  if(video!==v)return;
+  if(!v.paused&&v.readyState>1)render();
+  if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(()=>loop(v));
+  else requestAnimationFrame(()=>loop(v));
+}
+function labels(){
+  $('play').textContent=video&&video.paused?'Play':'Pause';
+  $('sound').textContent=video&&!video.muted?'Sound off':'Sound on';
+}
+function load(f){
+  if(!f||recording)return;
+  if(video){video.pause();video=null}
+  if(url)URL.revokeObjectURL(url);
+  url=URL.createObjectURL(f);
+  const isVideo=f.type.startsWith('video/')||/\.(mp4|m4v|mov|webm|mkv|avi|wmv|flv|3gp|mpe?g|ts|ogv)$/i.test(f.name);
+  $('play').hidden=$('sound').hidden=!isVideo;
+  $('save').textContent=isVideo?'Download video':'Download photo';$('note').textContent='';
+  const ok=()=>$('msg').textContent=f.name+' (choose or drop another)';
+  const fail=()=>{
+    $('msg').textContent='Choose another picture or video';
+    $('note').textContent='This browser cannot play '+f.name+'. Convert it to MP4 (H.264) and try again.';
+  };
+  if(isVideo){
+    const v=document.createElement('video');
+    v.muted=v.loop=v.playsInline=true;
+    v.onloadeddata=()=>{if(!v.videoWidth){fail();return}ok();render()};
+    v.onerror=fail;v.onplay=v.onpause=labels;v.onseeked=render;
+    v.src=url;img=video=v;
+    v.play().catch(labels);labels();loop(v);
+  }else{
+    const i=new Image();
+    i.onload=()=>{img=i;ok();render()};
+    i.onerror=fail;i.src=url;
+  }
+}
+function setFull(on){
+  const el=$('paper');
+  el.classList.toggle('full',on);
+  el.title=on?'Click or press Esc to exit full screen':'';
+  if(on&&el.requestFullscreen)el.requestFullscreen().catch(()=>{});
+  else if(!on&&document.fullscreenElement)document.exitFullscreen();
+  if(!recording)render();
+}
+$('full').onclick=()=>{setFull(true);if(video&&!recording){video.currentTime=0;video.play()}};
+$('paper').onclick=()=>{if($('paper').classList.contains('full'))setFull(false)};
+addEventListener('keydown',e=>{if(e.key==='Escape')setFull(false)});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)setFull(false)});
+$('play').onclick=()=>{if(video)video.paused?video.play():video.pause()};
+$('sound').onclick=()=>{if(video){video.muted=!video.muted;labels()}};
+$('file').onchange=e=>load(e.target.files[0]);
+addEventListener('dragover',e=>{e.preventDefault();$('drop').classList.add('over')});
+addEventListener('dragleave',()=>$('drop').classList.remove('over'));
+addEventListener('drop',e=>{e.preventDefault();$('drop').classList.remove('over');load(e.dataTransfer.files[0])});
+['cols','set','custom','dark','color'].forEach(id=>$(id).addEventListener('input',()=>{$('custom').hidden=$('set').value!=='custom';clip=null;if(video)$('save').textContent='Download video';render()}));
+addEventListener('resize',()=>{if(!recording)render()});
+$('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(text);$('copy').textContent='Copied'}
+  catch{$('copy').textContent='Copy is blocked here'}
+  setTimeout(()=>$('copy').textContent='Copy text',2000);
+};
+let recording=false,downloads=null;
+if(window.claude)window.claude.use('downloads').then(d=>downloads=d);
+async function saveFile(blob,filename){
+  try{
+    if(downloads)await downloads.save({filename,data:blob});
+    else if(window.claude){$('note').textContent='Download is not available in this view.';return}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
+    $('note').textContent='';
+  }catch(e){$('note').textContent=e.code==='declined'?'Download cancelled.':'Could not save the file. Try again.'}
+}
+function lock(on){
+  recording=on;
+  ['file','cols','set','custom','dark','color','play','sound','save'].forEach(id=>$(id).disabled=on);
+}
+let clip=null;
+function record(){
+  const out=$('out'),v=video;
+  if(!window.MediaRecorder||!out.captureStream){$('note').textContent='This browser cannot record video. Try Chrome on a computer.';return}
+  const type=['video/mp4;codecs=avc1.64002A','video/mp4;codecs=avc1','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+  lock(true);$('note').textContent='Recording. Keep this tab open until the video finishes.';
+  v.pause();v.loop=false;
+  v.addEventListener('seeked',()=>{
+    render();
+    const rec=new MediaRecorder(out.captureStream(30),{mimeType:type,videoBitsPerSecond:8e6}),parts=[];
+    rec.ondataavailable=e=>parts.push(e.data);
+    rec.onstop=()=>{
+      lock(false);v.loop=true;v.play();
+      clip={src:v.src,blob:new Blob(parts,{type}),name:'aksharart.'+(type.startsWith('video/mp4')?'mp4':'webm')};
+      $('save').textContent='Save recorded video';$('note').textContent='Video is ready. Press Save recorded video.';
+    };
+    v.addEventListener('ended',()=>setTimeout(()=>rec.stop(),100),{once:true});
+    rec.start();v.play();
+  },{once:true});
+  v.currentTime=0;
+}
+$('save').onclick=()=>{
+  if(!video)$('out').toBlob(b=>saveFile(b,'aksharart.png'));
+  else if(clip&&clip.src===video.src)saveFile(clip.blob,clip.name);
+  else record();
+};
+render();
+document.fonts.ready.then(render);
+</script>
+</body>
+</html>
